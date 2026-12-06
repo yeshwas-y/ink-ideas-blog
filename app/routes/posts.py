@@ -29,14 +29,17 @@ def get_current_user(request: Request, db: Session):
 
     return db.get(User, user_id)
 
-
-# HOME PAGE
+# HOME PAGE WITH PAGINATION
 @router.get("/")
 def home(
     request: Request,
     q: str = "",
+    page: int = 1,
     db: Session = Depends(get_db)
 ):
+    per_page = 6
+    page = max(1, page)
+
     query = db.query(Post)
 
     if q.strip():
@@ -47,14 +50,31 @@ def home(
             )
         )
 
-    posts = query.order_by(Post.id.desc()).all()
+    total_posts = query.count()
+
+    total_pages = max(
+        1,
+        (total_posts + per_page - 1) // per_page
+    )
+
+    page = min(page, total_pages)
+
+    posts = (
+        query
+        .order_by(Post.id.desc())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+        .all()
+    )
 
     return templates.TemplateResponse(
         request=request,
         name="index.html",
         context={
             "posts": posts,
-            "q": q
+            "q": q,
+            "page": page,
+            "total_pages": total_pages
         }
     )
 
