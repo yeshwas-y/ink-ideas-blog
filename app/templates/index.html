@@ -1,32 +1,85 @@
 {% extends "base.html" %}
-{% block title %}Ink & Ideas — A simple blog{% endblock %}
+
+{% block title %}Home — Ink & Ideas{% endblock %}
+
 {% block content %}
+
 <section class="hero">
-  <p class="eyebrow">A PLACE FOR YOUR THOUGHTS</p>
-  <h1>Stories, ideas,<br><em>and everything between.</em></h1>
-  <p class="hero-copy">A simple space to write, share, and discover something new.</p>
+    <p class="eyebrow">WELCOME TO INK & IDEAS</p>
+    <h1>Ideas worth sharing.<br>Stories worth reading.</h1>
+    <p class="hero-description">
+        Discover interesting articles, share your thoughts,
+        and connect through writing.
+    </p>
+
+    {% if request.session.get("user_id") %}
+        <a href="/posts/new" class="button">Write an article →</a>
+    {% else %}
+        <a href="/register" class="button">Join our community →</a>
+    {% endif %}
 </section>
-<form class="search" action="/" method="get">
-  <input type="search" name="q" placeholder="Search articles..." value="{{ q }}">
-  <button class="button" type="submit">Search</button>
-  {% if q %}<a class="clear-link" href="/">Clear</a>{% endif %}
-</form>
-<section class="posts-heading">
-  <div><p class="eyebrow">THE LATEST</p><h2>Recent posts</h2></div>
-  <span class="post-count">{{ posts|length }} article{% if posts|length != 1 %}s{% endif %}</span>
+
+<section class="posts-section">
+
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">THE LATEST</p>
+            <h2>Recent articles</h2>
+        </div>
+    </div>
+
+    <form method="get" action="/" class="search-form">
+        <input
+            type="search"
+            name="q"
+            placeholder="Search articles..."
+            value="{{ q }}"
+        >
+        <button type="submit">Search</button>
+    </form>
+
+    {% if posts %}
+
+    <div class="post-grid">
+
+        {% for post in posts %}
+
+        <article class="post-card">
+
+            <p class="post-card-meta">
+                {{ post.created_at }} · By {{ post.author }}
+            </p>
+
+            <h3>
+                <a href="/posts/{{ post.id }}">
+                    {{ post.title }}
+                </a>
+            </h3>
+
+            <p class="post-excerpt">
+                {{ post.content[:180] }}
+                {% if post.content|length > 180 %}...{% endif %}
+            </p>
+
+            <a class="read-more" href="/posts/{{ post.id }}">
+                Read article →
+            </a>
+
+        </article>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+        <div class="empty-state">
+            <h3>No articles found</h3>
+            <p>Try another search or check back later.</p>
+        </div>
+
+    {% endif %}
+
 </section>
-{% if posts %}
-  <div class="post-grid">
-    {% for post in posts %}
-    <article class="post-card">
-      <p class="post-meta">{{ post.author }} <span>·</span> {{ post.created_at }}</p>
-      <h3><a href="/posts/{{ post.id }}">{{ post.title }}</a></h3>
-      <p class="excerpt">{{ post.content[:180] }}{% if post.content|length > 180 %}…{% endif %}</p>
-      <a class="read-link" href="/posts/{{ post.id }}">Read article <span>→</span></a>
-    </article>
-    {% endfor %}
-  </div>
-{% else %}
-  <div class="empty-state"><h3>No posts found</h3><p>Try another search or write the first article.</p><a class="button" href="/posts/new">Write a post</a></div>
-{% endif %}
+
 {% endblock %}
