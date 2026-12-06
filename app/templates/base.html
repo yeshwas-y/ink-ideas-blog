@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A simple personal blog">
+  <title>{% block title %}Simple Blog{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="/">Ink & Ideas<span>.</span></a>
+      <nav><a href="/">Home</a><a class="button button-small" href="/posts/new">+ New post</a></nav>
+    </div>
+  </header>
+  <main class="container">{% block content %}{% endblock %}</main>
+  <footer><div class="container">Made for sharing ideas. &copy; <span id="year"></span></div></footer>
+  <script src="{{ url_for('static', path='/app.js') }}"></script>
+</body>
+</html>

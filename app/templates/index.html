@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Ink & Ideas — A simple blog{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">A PLACE FOR YOUR THOUGHTS</p>
+  <h1>Stories, ideas,<br><em>and everything between.</em></h1>
+  <p class="hero-copy">A simple space to write, share, and discover something new.</p>
+</section>
+<form class="search" action="/" method="get">
+  <input type="search" name="q" placeholder="Search articles..." value="{{ q }}">
+  <button class="button" type="submit">Search</button>
+  {% if q %}<a class="clear-link" href="/">Clear</a>{% endif %}
+</form>
+<section class="posts-heading">
+  <div><p class="eyebrow">THE LATEST</p><h2>Recent posts</h2></div>
+  <span class="post-count">{{ posts|length }} article{% if posts|length != 1 %}s{% endif %}</span>
+</section>
+{% if posts %}
+  <div class="post-grid">
+    {% for post in posts %}
+    <article class="post-card">
+      <p class="post-meta">{{ post.author }} <span>·</span> {{ post.created_at }}</p>
+      <h3><a href="/posts/{{ post.id }}">{{ post.title }}</a></h3>
+      <p class="excerpt">{{ post.content[:180] }}{% if post.content|length > 180 %}…{% endif %}</p>
+      <a class="read-link" href="/posts/{{ post.id }}">Read article <span>→</span></a>
+    </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state"><h3>No posts found</h3><p>Try another search or write the first article.</p><a class="button" href="/posts/new">Write a post</a></div>
+{% endif %}
+{% endblock %}
