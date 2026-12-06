@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Ink & Ideas{% endblock %}
+
+{% block content %}
+
+<div class="form-page">
+
+    <p class="eyebrow">JOIN OUR COMMUNITY</p>
+
+    <h1>Create an account</h1>
+
+    {% if error %}
+        <p class="error-message">{{ error }}</p>
+    {% endif %}
+
+    <form class="post-form" method="post" action="/register">
+
+        <label>Username</label>
+        <input type="text" name="username" required maxlength="50">
+
+        <label>Email</label>
+        <input type="email" name="email" required maxlength="120">
+
+        <label>Password</label>
+        <input type="password" name="password" required minlength="8">
+
+        <button class="button" type="submit">
+            Register
+        </button>
+
+    </form>
+
+    <p>Already have an account?
+        <a href="/login">Login</a>
+    </p>
+
+</div>
+
+{% endblock %}
