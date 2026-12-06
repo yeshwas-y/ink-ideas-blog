@@ -15,6 +15,19 @@ BASE_DIR = Path(__file__).resolve().parent
 # Create database tables if they don't exist
 Base.metadata.create_all(bind=engine)
 
+# Add user_id column to existing posts table if missing
+with engine.begin() as connection:
+    columns = connection.exec_driver_sql(
+        "PRAGMA table_info(posts)"
+    ).fetchall()
+
+    column_names = [column[1] for column in columns]
+
+    if "user_id" not in column_names:
+        connection.exec_driver_sql(
+            "ALTER TABLE posts ADD COLUMN user_id INTEGER REFERENCES users(id)"
+        )
+
 
 # Initialize FastAPI
 app = FastAPI(title="Simple Blog")
