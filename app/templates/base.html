@@ -15,7 +15,8 @@
     <a href="/">Home</a>
 
     {% if request.session.get("user_id") %}
-
+	<a href="/dashboard">Dashboard</a>
+	
         <a href="/posts/new">+ New post</a>
 
         <form method="post" action="/logout">
