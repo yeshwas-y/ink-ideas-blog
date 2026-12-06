@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard — Ink & Ideas{% endblock %}
+
+{% block content %}
+
+<section class="dashboard">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="eyebrow">PERSONAL DASHBOARD</p>
+            <h1>Welcome, {{ user.username }}!</h1>
+            <p>Manage your published articles.</p>
+        </div>
+
+        <a href="/posts/new" class="button">
+            + Write New Article
+        </a>
+    </div>
+
+    <div class="dashboard-stats">
+        <div class="stat-card">
+            <h2>{{ posts|length }}</h2>
+            <p>Your Articles</p>
+        </div>
+    </div>
+
+    <h2 class="dashboard-title">My Articles</h2>
+
+    {% if posts %}
+
+    <div class="dashboard-posts">
+
+        {% for post in posts %}
+
+        <article class="dashboard-post">
+
+            <div>
+                <h3>
+                    <a href="/posts/{{ post.id }}">
+                        {{ post.title }}
+                    </a>
+                </h3>
+
+                <p>{{ post.created_at }}</p>
+            </div>
+
+            <div class="dashboard-actions">
+                <a href="/posts/{{ post.id }}/edit">Edit</a>
+
+                <a href="/posts/{{ post.id }}">View</a>
+
+                <form
+                    method="post"
+                    action="/posts/{{ post.id }}/delete"
+                    onsubmit="return confirm('Delete this article?')"
+                >
+                    <button type="submit">Delete</button>
+                </form>
+            </div>
+
+        </article>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        <h3>You haven't published any articles yet.</h3>
+        <p>Start writing and share your ideas with the world.</p>
+        <a href="/posts/new" class="button">Write your first article</a>
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

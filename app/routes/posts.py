@@ -112,6 +112,32 @@ def create_post(
 
     return RedirectResponse("/", status_code=303)
 
+# USER DASHBOARD
+@router.get("/dashboard")
+def dashboard(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+
+    posts = (
+        db.query(Post)
+        .filter(Post.user_id == user.id)
+        .order_by(Post.id.desc())
+        .all()
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={
+            "posts": posts,
+            "user": user
+        }
+    )
 
 # VIEW SINGLE POST
 @router.get("/posts/{post_id}")
