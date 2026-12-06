@@ -8,8 +8,6 @@
   <form class="post-form" method="post" action="{% if post %}/posts/{{ post.id }}/edit{% else %}/posts{% endif %}">
     <label for="title">Post title</label>
     <input id="title" name="title" type="text" maxlength="160" placeholder="Give your post a title" value="{{ post.title if post else '' }}" required>
-    <label for="author">Author</label>
-    <input id="author" name="author" type="text" maxlength="80" placeholder="Your name" value="{{ post.author if post else 'Admin' }}">
     <label for="content">Your article</label>
     <textarea id="content" name="content" rows="12" placeholder="Start writing here..." required>{{ post.content if post else '' }}</textarea>
     <div class="form-footer"><span id="char-count">0 characters</span><button class="button" type="submit">{% if post %}Save changes{% else %}Publish post{% endif %}</button></div>

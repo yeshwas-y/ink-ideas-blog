@@ -1,17 +1,46 @@
 {% extends "base.html" %}
+
 {% block title %}{{ post.title }} — Ink & Ideas{% endblock %}
+
 {% block content %}
+
 <article class="article">
-  <a class="back-link" href="/">← Back to all posts</a>
-  <p class="eyebrow">ARTICLE</p>
-  <h1>{{ post.title }}</h1>
-  <p class="post-meta">By {{ post.author }} <span>·</span> {{ post.created_at }}</p>
-  <div class="article-content">{{ post.content }}</div>
-  <div class="article-actions">
-    <a class="button" href="/posts/{{ post.id }}/edit">Edit post</a>
-    <form method="post" action="/posts/{{ post.id }}/delete" class="delete-form" onsubmit="return confirm('Delete this post permanently?')">
-      <button class="button button-danger" type="submit">Delete</button>
-    </form>
-  </div>
+
+    <a class="back-link" href="/">← Back to all posts</a>
+
+    <p class="eyebrow">ARTICLE</p>
+
+    <h1>{{ post.title }}</h1>
+
+    <p class="post-meta">
+        By {{ post.author }} · {{ post.created_at }}
+    </p>
+
+    <div class="article-content">{{ post.content }}</div>
+
+    {% if current_user and post.user_id == current_user.id %}
+
+    <div class="article-actions">
+
+        <a class="button" href="/posts/{{ post.id }}/edit">
+            Edit post
+        </a>
+
+        <form
+            method="post"
+            action="/posts/{{ post.id }}/delete"
+            class="delete-form"
+            onsubmit="return confirm('Delete this post permanently?')"
+        >
+            <button class="button button-danger" type="submit">
+                Delete
+            </button>
+        </form>
+
+    </div>
+
+    {% endif %}
+
 </article>
+
 {% endblock %}

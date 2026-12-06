@@ -1,15 +1,13 @@
 from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-
-from datetime import datetime
 from pathlib import Path
+from datetime import datetime
 
 from app.database import get_db
-from app.models import Post
+from app.models import Post, User
 
 
 router = APIRouter()
@@ -21,7 +19,18 @@ templates = Jinja2Templates(
 )
 
 
-# HOME PAGE: Display all posts
+# Check the currently logged-in user
+def get_current_user(request: Request, db: Session):
+
+    user_id = request.session.get("user_id")
+
+    if not user_id:
+        return None
+
+    return db.get(User, user_id)
+
+
+# HOME PAGE
 @router.get("/")
 def home(
     request: Request,
@@ -52,7 +61,14 @@ def home(
 
 # CREATE PAGE
 @router.get("/posts/new")
-def new_post(request: Request):
+def new_post(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse("/login", status_code=303)
 
     return templates.TemplateResponse(
         request=request,
@@ -67,11 +83,15 @@ def new_post(request: Request):
 # CREATE POST
 @router.post("/posts")
 def create_post(
+    request: Request,
     title: str = Form(...),
     content: str = Form(...),
-    author: str = Form("Admin"),
     db: Session = Depends(get_db)
 ):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse("/login", status_code=303)
 
     if not title.strip() or not content.strip():
         raise HTTPException(
@@ -82,8 +102,9 @@ def create_post(
     post = Post(
         title=title.strip(),
         content=content.strip(),
-        author=author.strip() or "Admin",
-        created_at=datetime.now().strftime("%B %d, %Y")
+        author=user.username,
+        created_at=datetime.now().strftime("%B %d, %Y"),
+        user_id=user.id
     )
 
     db.add(post)
@@ -99,7 +120,6 @@ def post_detail(
     post_id: int,
     db: Session = Depends(get_db)
 ):
-
     post = db.get(Post, post_id)
 
     if post is None:
@@ -111,7 +131,10 @@ def post_detail(
     return templates.TemplateResponse(
         request=request,
         name="detail.html",
-        context={"post": post}
+        context={
+            "post": post,
+            "current_user": get_current_user(request, db)
+        }
     )
 
 
@@ -122,6 +145,10 @@ def edit_post(
     post_id: int,
     db: Session = Depends(get_db)
 ):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse("/login", status_code=303)
 
     post = db.get(Post, post_id)
 
@@ -129,6 +156,12 @@ def edit_post(
         raise HTTPException(
             status_code=404,
             detail="Post not found"
+        )
+
+    if post.user_id != user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot edit another user's post."
         )
 
     return templates.TemplateResponse(
@@ -144,12 +177,16 @@ def edit_post(
 # UPDATE POST
 @router.post("/posts/{post_id}/edit")
 def update_post(
+    request: Request,
     post_id: int,
     title: str = Form(...),
     content: str = Form(...),
-    author: str = Form("Admin"),
     db: Session = Depends(get_db)
 ):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse("/login", status_code=303)
 
     post = db.get(Post, post_id)
 
@@ -157,6 +194,12 @@ def update_post(
         raise HTTPException(
             status_code=404,
             detail="Post not found"
+        )
+
+    if post.user_id != user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot edit another user's post."
         )
 
     if not title.strip() or not content.strip():
@@ -167,7 +210,6 @@ def update_post(
 
     post.title = title.strip()
     post.content = content.strip()
-    post.author = author.strip() or "Admin"
 
     db.commit()
 
@@ -180,9 +222,14 @@ def update_post(
 # DELETE POST
 @router.post("/posts/{post_id}/delete")
 def delete_post(
+    request: Request,
     post_id: int,
     db: Session = Depends(get_db)
 ):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse("/login", status_code=303)
 
     post = db.get(Post, post_id)
 
@@ -190,6 +237,12 @@ def delete_post(
         raise HTTPException(
             status_code=404,
             detail="Post not found"
+        )
+
+    if post.user_id != user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot delete another user's post."
         )
 
     db.delete(post)
