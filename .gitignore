@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 app/blog.db
 .env
+*.db
+.vercel/

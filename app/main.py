@@ -20,33 +20,40 @@ Base.metadata.create_all(bind=engine)
 
 
 # Database migration for existing posts
-with engine.begin() as connection:
+if engine.dialect.name == "sqlite":
+    with engine.begin() as connection:
+        columns = connection.exec_driver_sql(
+            "PRAGMA table_info(posts)"
+        ).fetchall()
 
-    columns = connection.exec_driver_sql(
-        "PRAGMA table_info(posts)"
-    ).fetchall()
+        column_names = [column[1] for column in columns]
 
-    column_names = [column[1] for column in columns]
-
-    if "user_id" not in column_names:
-        connection.exec_driver_sql(
-            "ALTER TABLE posts ADD COLUMN user_id INTEGER REFERENCES users(id)"
-        )
-
+        if "user_id" not in column_names:
+            connection.exec_driver_sql(
+                "ALTER TABLE posts ADD COLUMN user_id INTEGER REFERENCES users(id)"
+            )
+            
 
 # Initialize FastAPI
 app = FastAPI(title="Simple Blog")
 
 
 # Session configuration
+APP_ENV = os.getenv("APP_ENV", "development")
+SESSION_SECRET = os.getenv("BLOG_SECRET_KEY")
+
+if APP_ENV == "production" and not SESSION_SECRET:
+    raise RuntimeError(
+        "BLOG_SECRET_KEY must be configured in production."
+    )
+
+app = FastAPI(title="Simple Blog")
+
 app.add_middleware(
     SessionMiddleware,
-    secret_key=os.environ.get(
-        "BLOG_SECRET_KEY",
-        "development-only-change-this-secret"
-    ),
+    secret_key=SESSION_SECRET or "development-only-change-this-secret",
     same_site="lax",
-    https_only=False
+    https_only=(APP_ENV == "production")
 )
 
 
