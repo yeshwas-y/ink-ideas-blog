@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.database import get_db
 from app.models import User
+from app.security import get_csrf_token, verify_csrf_token
 
 
 router = APIRouter()
@@ -25,7 +26,9 @@ def register_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="register.html",
-        context={}
+        context={
+            "csrf_token": get_csrf_token(request)
+        }
     )
 
 
@@ -36,8 +39,11 @@ def register(
     username: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
+    csrf_token: str = Form(...),
     db: Session = Depends(get_db)
 ):
+    verify_csrf_token(request, csrf_token)
+
     username = username.strip()
     email = email.strip().lower()
 
@@ -45,7 +51,10 @@ def register(
         return templates.TemplateResponse(
             request=request,
             name="register.html",
-            context={"error": "All fields are required."},
+            context={
+                "error": "All fields are required.",
+                "csrf_token": get_csrf_token(request)
+            },
             status_code=400
         )
 
@@ -53,7 +62,10 @@ def register(
         return templates.TemplateResponse(
             request=request,
             name="register.html",
-            context={"error": "Password must contain at least 8 characters."},
+            context={
+                "error": "Password must contain at least 8 characters.",
+                "csrf_token": get_csrf_token(request)
+            },
             status_code=400
         )
 
@@ -66,7 +78,10 @@ def register(
         return templates.TemplateResponse(
             request=request,
             name="register.html",
-            context={"error": "Username or email already exists."},
+            context={
+                "error": "Username or email already exists.",
+                "csrf_token": get_csrf_token(request)
+            },
             status_code=400
         )
 
@@ -92,7 +107,9 @@ def login_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={}
+        context={
+            "csrf_token": get_csrf_token(request)
+        }
     )
 
 
@@ -102,8 +119,11 @@ def login(
     request: Request,
     username: str = Form(...),
     password: str = Form(...),
+    csrf_token: str = Form(...),
     db: Session = Depends(get_db)
 ):
+    verify_csrf_token(request, csrf_token)
+
     user = db.query(User).filter(
         User.username == username.strip()
     ).first()
@@ -115,7 +135,10 @@ def login(
         return templates.TemplateResponse(
             request=request,
             name="login.html",
-            context={"error": "Invalid username or password."},
+            context={
+                "error": "Invalid username or password.",
+                "csrf_token": get_csrf_token(request)
+            },
             status_code=400
         )
 
@@ -127,7 +150,12 @@ def login(
 
 # LOGOUT USER
 @router.post("/logout")
-def logout(request: Request):
+def logout(
+    request: Request,
+    csrf_token: str = Form(...)
+):
+    verify_csrf_token(request, csrf_token)
+
     request.session.clear()
 
     return RedirectResponse("/", status_code=303)
