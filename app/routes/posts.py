@@ -281,7 +281,7 @@ def delete_post(
     request: Request,
     post_id: int,
     db: Session = Depends(get_db),
-    csrf_token: str = Form(...)
+    csrf_token: str = Form("")
 ):
 
     verify_csrf_token(request, csrf_token)
