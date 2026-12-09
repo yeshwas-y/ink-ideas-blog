@@ -6,6 +6,7 @@
   <p class="eyebrow">YOUR WORDS MATTER</p>
   <h1>{{ page_title }}</h1>
   <form class="post-form" method="post" action="{% if post %}/posts/{{ post.id }}/edit{% else %}/posts{% endif %}">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label for="title">Post title</label>
     <input id="title" name="title" type="text" maxlength="160" placeholder="Give your post a title" value="{{ post.title if post else '' }}" required>
     <label for="content">Your article</label>

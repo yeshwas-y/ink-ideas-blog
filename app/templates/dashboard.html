@@ -55,6 +55,7 @@
                     action="/posts/{{ post.id }}/delete"
                     onsubmit="return confirm('Delete this article?')"
                 >
+                	<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit">Delete</button>
                 </form>
             </div>

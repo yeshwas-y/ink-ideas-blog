@@ -97,7 +97,8 @@ def register(
 
     request.session.clear()
     request.session["user_id"] = user.id
-
+    get_csrf_token(request)
+    
     return RedirectResponse("/", status_code=303)
 
 
@@ -144,6 +145,7 @@ def login(
 
     request.session.clear()
     request.session["user_id"] = user.id
+    get_csrf_token(request)
 
     return RedirectResponse("/", status_code=303)
 
@@ -152,7 +154,7 @@ def login(
 @router.post("/logout")
 def logout(
     request: Request,
-    csrf_token: str = Form(...)
+    csrf_token: str = Form("")
 ):
     verify_csrf_token(request, csrf_token)
 

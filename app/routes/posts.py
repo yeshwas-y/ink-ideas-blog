@@ -8,7 +8,7 @@ from datetime import datetime
 
 from app.database import get_db
 from app.models import Post, User
-
+from app.security import get_csrf_token, verify_csrf_token
 
 router = APIRouter()
 
@@ -95,7 +95,8 @@ def new_post(
         name="post_form.html",
         context={
             "post": None,
-            "page_title": "Write a post"
+            "page_title": "Write a post",
+            "csrf_token": get_csrf_token(request)
         }
     )
 
@@ -106,8 +107,12 @@ def create_post(
     request: Request,
     title: str = Form(...),
     content: str = Form(...),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    csrf_token: str = Form(...)
 ):
+
+    verify_csrf_token(request, csrf_token)
+    
     user = get_current_user(request, db)
 
     if not user:
@@ -189,7 +194,7 @@ def post_detail(
 def edit_post(
     request: Request,
     post_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     user = get_current_user(request, db)
 
@@ -215,7 +220,8 @@ def edit_post(
         name="post_form.html",
         context={
             "post": post,
-            "page_title": "Edit post"
+            "page_title": "Edit post",
+            "csrf_token": get_csrf_token(request)
         }
     )
 
@@ -227,8 +233,12 @@ def update_post(
     post_id: int,
     title: str = Form(...),
     content: str = Form(...),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    csrf_token: str = Form()
 ):
+
+    verify_csrf_token(request, csrf_token)
+    
     user = get_current_user(request, db)
 
     if not user:
@@ -270,8 +280,12 @@ def update_post(
 def delete_post(
     request: Request,
     post_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    csrf_token: str = Form(...)
 ):
+
+    verify_csrf_token(request, csrf_token)
+    
     user = get_current_user(request, db)
 
     if not user:
