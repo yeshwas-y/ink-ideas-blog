@@ -11,6 +11,12 @@ from app.routes.auth import router as auth_router
 from pathlib import Path
 import os
 
+from app.limiter import limiter
+
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi import _rate_limit_exceeded_handler
+
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -37,6 +43,13 @@ if engine.dialect.name == "sqlite":
 # Initialize FastAPI
 app = FastAPI(title="Simple Blog")
 
+
+app.state.limiter = limiter
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
+app.add_middleware(SlowAPIMiddleware)
 
 # Session configuration
 APP_ENV = os.getenv("APP_ENV", "development")

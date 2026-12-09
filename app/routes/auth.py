@@ -9,6 +9,7 @@ from app.database import get_db
 from app.models import User
 from app.security import get_csrf_token, verify_csrf_token
 
+from app.limiter import limiter
 
 router = APIRouter()
 password_hash = PasswordHash.recommended()
@@ -116,6 +117,7 @@ def login_page(request: Request):
 
 # LOGIN USER
 @router.post("/login")
+@limiter.limit("5/15minutes")
 def login(
     request: Request,
     username: str = Form(...),
