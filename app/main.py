@@ -1,21 +1,20 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.database import engine, Base
-from app import models
-
-from app.routes.posts import router as posts_router
-from app.routes.auth import router as auth_router
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 from pathlib import Path
 import os
 
+from app.database import engine, Base
+from app import models
 from app.limiter import limiter
 
-from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
-from slowapi import _rate_limit_exceeded_handler
+from app.routes.posts import router as posts_router
+from app.routes.auth import router as auth_router
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -38,18 +37,7 @@ if engine.dialect.name == "sqlite":
             connection.exec_driver_sql(
                 "ALTER TABLE posts ADD COLUMN user_id INTEGER REFERENCES users(id)"
             )
-            
 
-# Initialize FastAPI
-app = FastAPI(title="Simple Blog")
-
-
-app.state.limiter = limiter
-app.add_exception_handler(
-    RateLimitExceeded,
-    _rate_limit_exceeded_handler
-)
-app.add_middleware(SlowAPIMiddleware)
 
 # Session configuration
 APP_ENV = os.getenv("APP_ENV", "development")
@@ -60,8 +48,33 @@ if APP_ENV == "production" and not SESSION_SECRET:
         "BLOG_SECRET_KEY must be configured in production."
     )
 
+
+# Initialize FastAPI (ONLY ONCE)
 app = FastAPI(title="Simple Blog")
 
+
+# Rate-limit error handler
+async def rate_limit_handler(request, exc):
+    return JSONResponse(
+        status_code=429,
+        content={
+            "detail": "Too many login attempts. Please try again later."
+        }
+    )
+
+
+# Rate limiting configuration
+app.state.limiter = limiter
+
+app.add_exception_handler(
+    RateLimitExceeded,
+    rate_limit_handler
+)
+
+app.add_middleware(SlowAPIMiddleware)
+
+
+# Session middleware
 app.add_middleware(
     SessionMiddleware,
     secret_key=SESSION_SECRET or "development-only-change-this-secret",
