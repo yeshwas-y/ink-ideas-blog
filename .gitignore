@@ -7,3 +7,4 @@ app/blog.db
 .vercel/
 backups/
 Secrets/
+backup.sh
