@@ -1,7 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.templating import Jinja2Templates
 
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -9,16 +11,9 @@ from slowapi.middleware import SlowAPIMiddleware
 from pathlib import Path
 import os
 
-from app.database import engine
 from app.limiter import limiter
-
 from app.routes.posts import router as posts_router
 from app.routes.auth import router as auth_router
-
-from fastapi import Request
-from fastapi.responses import HTMLResponse, JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
-from fastapi.templating import Jinja2Templates
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -38,9 +33,11 @@ if APP_ENV == "production" and not SESSION_SECRET:
     )
 
 
-# Initialize FastAPI (ONLY ONCE)
-app = FastAPI(title="Simple Blog")
+# Initialize FastAPI
+app = FastAPI(title="Ink & Ideas Blog")
 
+
+# HTTP exception handler
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(
     request: Request,
@@ -58,7 +55,9 @@ async def http_exception_handler(
         status_code=exc.status_code,
         content={"detail": exc.detail}
     )
-    
+
+
+# Internal server error handler
 @app.exception_handler(Exception)
 async def internal_error_handler(
     request: Request,
@@ -70,6 +69,7 @@ async def internal_error_handler(
         context={},
         status_code=500
     )
+
 
 # Rate-limit error handler
 async def rate_limit_handler(request, exc):
@@ -99,6 +99,26 @@ app.add_middleware(
     same_site="lax",
     https_only=(APP_ENV == "production")
 )
+
+
+# Security headers middleware
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=()"
+    )
+
+    if APP_ENV == "production":
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
+
+    return response
 
 
 # Static files
