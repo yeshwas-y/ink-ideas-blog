@@ -5,3 +5,5 @@ app/blog.db
 .env
 *.db
 .vercel/
+backups/
+Secrets/

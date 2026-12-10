@@ -15,8 +15,17 @@ from app.limiter import limiter
 from app.routes.posts import router as posts_router
 from app.routes.auth import router as auth_router
 
+from fastapi import Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi.templating import Jinja2Templates
+
 
 BASE_DIR = Path(__file__).resolve().parent
+
+templates = Jinja2Templates(
+    directory=BASE_DIR / "templates"
+)
 
 
 # Session configuration
@@ -32,6 +41,35 @@ if APP_ENV == "production" and not SESSION_SECRET:
 # Initialize FastAPI (ONLY ONCE)
 app = FastAPI(title="Simple Blog")
 
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(
+    request: Request,
+    exc: StarletteHTTPException
+):
+    if exc.status_code in (403, 404):
+        return templates.TemplateResponse(
+            request=request,
+            name=f"{exc.status_code}.html",
+            context={},
+            status_code=exc.status_code
+        )
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail}
+    )
+    
+@app.exception_handler(Exception)
+async def internal_error_handler(
+    request: Request,
+    exc: Exception
+):
+    return templates.TemplateResponse(
+        request=request,
+        name="500.html",
+        context={},
+        status_code=500
+    )
 
 # Rate-limit error handler
 async def rate_limit_handler(request, exc):
