@@ -9,8 +9,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from pathlib import Path
 import os
 
-from app.database import engine, Base
-from app import models
+from app.database import engine
 from app.limiter import limiter
 
 from app.routes.posts import router as posts_router
@@ -18,25 +17,6 @@ from app.routes.auth import router as auth_router
 
 
 BASE_DIR = Path(__file__).resolve().parent
-
-
-# Create database tables
-Base.metadata.create_all(bind=engine)
-
-
-# Database migration for existing posts
-if engine.dialect.name == "sqlite":
-    with engine.begin() as connection:
-        columns = connection.exec_driver_sql(
-            "PRAGMA table_info(posts)"
-        ).fetchall()
-
-        column_names = [column[1] for column in columns]
-
-        if "user_id" not in column_names:
-            connection.exec_driver_sql(
-                "ALTER TABLE posts ADD COLUMN user_id INTEGER REFERENCES users(id)"
-            )
 
 
 # Session configuration
